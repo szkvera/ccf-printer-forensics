@@ -79,36 +79,53 @@ def degrade_image(image_path, output_dir):
     return results
 
 
+
 def main():
     parser = argparse.ArgumentParser(description="Generate degraded versions of printer scans.")
     parser.add_argument("input_dir", help="Folder containing original scans")
     parser.add_argument("output_dir", help="Folder for degraded images")
+    parser.add_argument("--limit", type=int, default=None, help="Maximum number of images to process")
     args = parser.parse_args()
 
     input_dir = Path(args.input_dir)
     output_dir = Path(args.output_dir)
-    output_dir.mkdir(parents=True, exist_ok=True)
-
-    all_results = []
-
-    # Only process these image formats
-    extensions = {".png", ".jpg", ".jpeg", ".tif", ".tiff"}
 
     if not input_dir.is_dir():
         parser.error(f"Input directory does not exist: {input_dir}")
 
-    for image_path in sorted(input_dir.iterdir()):
-        if image_path.suffix.lower() not in extensions:
-            continue
+    if args.limit is not None and args.limit < 1:
+        parser.error("--limit must be positive")
 
-        print(f"Processing {image_path.name}")
-        results = degrade_image(image_path, output_dir)
-        all_results.extend(results)
+    output_dir.mkdir(parents=True, exist_ok=True)
 
-    # Save the parameters used for each generated image
+    extensions = {".png", ".jpg", ".jpeg", ".tif", ".tiff"}
+
+    # Find images in the folder and all its subfolders
+    image_files = sorted(
+        p for p in input_dir.rglob("*")
+        if p.is_file() and p.suffix.lower() in extensions)
+
+    if args.limit is not None:
+        image_files = image_files[:args.limit]
+
+    all_results = []
+
+    for image_path in image_files:
+        print(f"Processing {image_path}")
+
+        # Keep the original subfolder structure
+        relative_folder = image_path.parent.relative_to(input_dir)
+        image_output = output_dir / relative_folder
+
+        try:
+            results = degrade_image(image_path, image_output)
+            all_results.extend(results)
+        except (OSError, ValueError) as e:
+            print(f"Could not process {image_path}: {e}")
+
     with open(output_dir / "degradation_log.csv", "w", newline="") as file:
         writer = csv.writer(file)
-        writer.writerow(["original", "method", "parameter", "output"])
+        writer.writerow(["original", "method", "parameter", "output", "original_mode", "output_mode"])
         writer.writerows(all_results)
 
     print(f"Done. Created {len(all_results)} images.")
