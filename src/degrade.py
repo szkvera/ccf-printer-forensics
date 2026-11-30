@@ -21,7 +21,7 @@ def degrade_image(image_path, output_dir):
         save_options["dpi"] = dpi    
 
     print(f"ICC profile present: {'icc_profile' in image.info}")
-    name = image_path.stem
+    name = image_path.name.replace(".", "_")
     width, height = image.size
 
     results = []
@@ -31,13 +31,13 @@ def degrade_image(image_path, output_dir):
     for scale in [0.75, 0.5, 0.25]:
         new_size = (max(1, int(width * scale)), max(1, int(height * scale)))
 
-	try:
+        try:
             resized = image.resize(new_size, Image.Resampling.LANCZOS)
-	except ValueError:
-	    print(f"Skipping downsampling for {image_path.name}: unsupported mode")
+        except (ValueError, OSError):
+            print(f"Skipping downsampling for {image_path.name}: unsupported mode")
             break        
 
-	filename = f"{name}_scale_{int(scale * 100)}.png"
+        filename = f"{name}_scale_{int(scale * 100)}.png"
 
         # Reduce the DPI because we are simulating a lower-resolution scan
         scale_options = save_options.copy()
@@ -57,22 +57,19 @@ def degrade_image(image_path, output_dir):
             filename = f"{name}_jpeg_{quality}.jpg"
             image.save(output_dir / filename, quality=quality, **save_options)
             
-	    results.append([image_path.name, "jpeg", quality, filename])
+            results.append([image_path.name, "jpeg", quality, filename])
 
     # 3. Cropping
     # Keep the centre of the image and remove the outer parts
     for fraction in [0.75, 0.5, 0.25]:
-        crop_width = int(width * fraction)
-        crop_height = int(height * fraction)
+        crop_width = max(1, int(width * fraction))
+        crop_height = max(1, int(height * fraction))
 
         # Calculate the coordinates of the central crop
         left = (width - crop_width) // 2
         top = (height - crop_height) // 2
 
-        cropped = image.crop((
-            left, top,
-            left + crop_width, top + crop_height
-        ))
+        cropped = image.crop((left, top, left + crop_width, top + crop_height))
 
         filename = f"{name}_crop_{int(fraction * 100)}.png"
         cropped.save(output_dir / filename, **save_options)
@@ -96,6 +93,9 @@ def main():
 
     # Only process these image formats
     extensions = {".png", ".jpg", ".jpeg", ".tif", ".tiff"}
+
+    if not input_dir.is_dir():
+        parser.error(f"Input directory does not exist: {input_dir}")
 
     for image_path in sorted(input_dir.iterdir()):
         if image_path.suffix.lower() not in extensions:
