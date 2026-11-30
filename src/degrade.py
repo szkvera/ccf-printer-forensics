@@ -116,6 +116,9 @@ def main():
         # Keep the original subfolder structure
         relative_folder = image_path.parent.relative_to(input_dir)
         image_output = output_dir / relative_folder
+        
+        # Create the corresponding output folder if it does not exist
+        image_output.mkdir(parents=True, exist_ok=True)
 
         try:
             results = degrade_image(image_path, image_output)
