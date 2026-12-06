@@ -230,3 +230,6 @@ results/*.tif
 
 # Local Conda environment
 .conda/
+
+# DEDA virtual environment
+.venv-deda/
