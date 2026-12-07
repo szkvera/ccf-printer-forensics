@@ -1,0 +1,18 @@
+Additional detections after degradation
+
+New detections: 70
+Matching dataset pattern: 61
+Not matching dataset pattern: 9
+
+New detections by method:
+Cropping: 31
+Downsampling: 28
+JPEG: 11
+
+Pattern mismatches among baseline-positive scans: 11
+All 11 mismatches occurred after JPEG compression.
+All 11 returned Pattern 1 instead of the original:
+- Original Pattern 3: 2
+- Original Pattern 4: 9
+
+These are image-level results, not counts of unique printers.
