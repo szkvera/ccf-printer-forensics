@@ -1,0 +1,12 @@
+original,method,parameter,image,status,pattern,decoded,original_status,original_pattern,original_decoded
+0015/002.png,jpeg,25.0,data/degraded/CombinedSet/0015/002_png_jpeg_25.jpg,detected,1.0,True,detected,3.0,True
+0057/002.png,jpeg,95.0,data/degraded/CombinedSet/0057/002_png_jpeg_95.jpg,detected,1.0,True,detected,4.0,True
+0057/002.png,jpeg,75.0,data/degraded/CombinedSet/0057/002_png_jpeg_75.jpg,detected,1.0,True,detected,4.0,True
+0064/002.png,jpeg,95.0,data/degraded/CombinedSet/0064/002_png_jpeg_95.jpg,detected,1.0,True,detected,3.0,True
+0068/001.png,jpeg,95.0,data/degraded/CombinedSet/0068/001_png_jpeg_95.jpg,detected,1.0,True,detected,4.0,True
+0070/001.png,jpeg,95.0,data/degraded/CombinedSet/0070/001_png_jpeg_95.jpg,detected,1.0,True,detected,4.0,True
+0086/001.png,jpeg,95.0,data/degraded/CombinedSet/0086/001_png_jpeg_95.jpg,detected,1.0,True,detected,4.0,True
+0091/002.png,jpeg,75.0,data/degraded/CombinedSet/0091/002_png_jpeg_75.jpg,detected,1.0,True,detected,4.0,True
+0103/001.png,jpeg,75.0,data/degraded/CombinedSet/0103/001_png_jpeg_75.jpg,detected,1.0,True,detected,4.0,True
+0103/002.png,jpeg,50.0,data/degraded/CombinedSet/0103/002_png_jpeg_50.jpg,detected,1.0,True,detected,4.0,True
+0160/001.png,jpeg,75.0,data/degraded/CombinedSet/0160/001_png_jpeg_75.jpg,detected,1.0,True,detected,4.0,True
