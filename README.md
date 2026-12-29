@@ -1,25 +1,37 @@
+
 # CCF Printer Forensics
 
-Python scripts and experiments for our Cyber Crime and Forensics project at the University of Amsterdam.
+Python scripts and experiments for our Cyber Crime and Forensics group project at the University of Amsterdam.
 
-## Project Overview
+The project investigates tracking codes in printer documents, whether these codes can identify individual printers, and how reliably they can be detected.
 
-This project investigates hidden tracking codes in colour laser printer documents. We focus on whether current printers still use known yellow-dot patterns, what information these patterns contain, and how reliably they can be detected after image degradation.
+This repository contains our evaluation of the DEDA toolkit using the TU Dresden printer dataset. The experiments focus on how downsampling, JPEG compression and cropping affect tracking dot detection.
 
-We also investigate printers without visible yellow dots, looking for other possible tracking patterns.
+## Dataset
 
-Our main tasks are:
-- Validate existing methods using the TU Dresden printer dataset.
-- Collect and analyse scans from available colour laser printers.
-- Test the effects of downsampling, JPEG compression and cropping.
-- Compare detection results using DEDA.
-- Search for other repeating patterns using Fourier analysis and autocorrelation.
+We used the [TU Dresden DFD Printer Dataset](https://dfd.inf.tu-dresden.de/dataset/), specifically the Yellow Dot Investigation dataset.
 
-## Phase 0.1: Image Degradation
+For the evaluation, we processed 400 original scans. The dataset includes printer metadata such as manufacturer, model and tracking dot pattern type.
 
-The first part of the implementation is a Python script that generates degraded versions of printer scans.
+The original scans and generated degraded images are not included in this repository due to their size.
 
-The script `src/degrade.py` implements:
+## Implementation
+
+The main Python scripts are located in `src/`.
+
+| Script | Description |
+|--------|-------------|
+| `degrade.py` | Generates downsampled, JPEG-compressed and cropped images |
+| `evaluate_deda.py` | Runs DEDA on original and degraded scans |
+| `check_baseline.py` | Compares original DEDA results with dataset metadata |
+| `analyze_results.py` | Calculates robustness results and finds unexpected detections |
+| `check_additional_detections.py` | Compares new detections and pattern mismatches with dataset labels |
+
+The scripts use Pillow for image processing, pandas for analysing the results and DEDA for tracking dot detection.
+
+### Image degradation
+
+We generated ten degraded images for each original scan:
 
 | Method | Parameters |
 |--------|------------|
@@ -27,131 +39,159 @@ The script `src/degrade.py` implements:
 | JPEG compression | Quality 95, 75, 50, 25 |
 | Cropping | Central 75%, 50%, 25% of original dimensions |
 
-The original images are not modified. The script saves the generated images separately and creates a CSV file containing the degradation parameters.
+Downsampling uses Lanczos resampling. The script also attempts to preserve ICC profiles and adjusts DPI metadata where appropriate.
 
+The original images are not modified.
 
-## Phase 0.2: DEDA Evaluation
+### DEDA evaluation
 
-We use DEDA to test whether known tracking-dot patterns can still be detected after image degradation.
+We used the `deda_parse_print` command to test whether DEDA could recognize known trackin dot patterns.
 
-The script `src/evaluate_deda.py` runs DEDA on the original scans and their degraded versions, and saves the results in CSV files.
+The evaluation script saves the detection status, pattern number and whether DEDA reported decoding.
 
-### Baseline Results
+Decoded printer identifiers are not stored in the evaluation CSV files.
 
-The first evaluation was performed on 400 original scans from the TU Dresden dataset.
+In total, we evaluated 4400 images: 400 original scans and 4000 degraded versions.
 
-| Result | Number of scans |
-|---|---:|
-| Tracking pattern detected and decoded | 161 |
-| No pattern detected | 239 |
-| Total | 400 |
+## Results
 
-Among the detected patterns:
+### Baseline
 
-| Pattern | Number of scans |
-|---|---:|
+DEDA detected and reported decoding in 161 of the 400 original scans (40.25%). No pattern was detected in the remaining 239 scans.
+
+| Pattern | Detected scans |
+|---------|---------------:|
 | Pattern 1 | 14 |
 | Pattern 2 | 60 |
 | Pattern 3 | 53 |
 | Pattern 4 | 26 |
 | Pattern 5 | 8 |
+| **Total** | **161** |
 
-These results show how many scans DEDA was able to recognize, not necessarily how many actually contain tracking codes.
+All 161 detected pattern numbers agreed with the labels recorded in the dataset.
 
-### Running the Evaluation
+### Robustness
 
-The evaluation requires DEDA to be installed and its `deda_parse_print` command to be available.
+For the robustness analysis, we used the 161 scans whose original versions were successfully detected. We counted a detection as retained only when DEDA identified the same pattern as in the original.
 
-To evaluate the original scans:
+| Transformation | Setting | Detection retention |
+|----------------|---------|--------------------:|
+| Downsampling | 75% | 95.03% |
+| Downsampling | 50% | 95.65% |
+| Downsampling | 25% | 80.75% |
+| Cropping | 75% | 74.53% |
+| Cropping | 50% | 31.68% |
+| Cropping | 25% | 20.50% |
+| JPEG | Quality 95 | 40.37% |
+| JPEG | Quality 75 | 16.15% |
+| JPEG | Quality 50 | 7.45% |
+| JPEG | Quality 25 | 3.11% |
 
-```bash
-python src/evaluate_deda.py data/original/CombinedSet data/degraded/CombinedSet results/deda/original_results.csv --originals-only
-```
+Downsampling had a relatively small effect on detection, while JPEG compression caused much larger losses. Cropping also reduced detection, especially when only a small part of the original page remained.
 
-To evaluate both original and degraded scans:
+### Additional detections
 
-```bash
-python src/evaluate_deda.py data/original/CombinedSet data/degraded/CombinedSet results/deda/full_results.csv
-```
+We also found:
 
-The results will be used to compare detection rates for different downsampling levels, JPEG quality settings and cropping percentages.
+- 70 degraded images where DEDA detected a pattern that was not recognized in the original scan.
+- 61 of these detections matched the pattern recorded in the dataset, while nine did not.
+- 11 cases where DEDA reported a different pattern after JPEG compression.
 
-### Image Metadata
+These cases show that image transformations can sometimes change DEDA's classification rather than simply preventing detection.
 
-The script avoids automatically converting images to RGB and attempts to preserve their original ICC colour profile and resolution metadata.
-
-For downsampling, the DPI is adjusted according to the scaling factor. For cropping, the original DPI is kept.
-
-JPEG compression is skipped for unsupported image modes.
+The results do not establish whether every reported detection is correct.
 
 ## Repository Structure
 
 ```text
 ccf-printer-forensics/
-├── data/
-│   ├── original/
-│   └── degraded/
-├── results/
 ├── src/
-│   └── degrade.py
-├── tests/
+│   ├── degrade.py
+│   ├── evaluate_deda.py
+│   ├── check_baseline.py
+│   ├── analyze_results.py
+│   └── check_additional_detections.py
+├── reports/
+│   ├── baseline/
+│   │   ├── original_results.csv
+│   │   └── summary.txt
+│   └── degradation/
+│       ├── full_results.csv
+│       ├── robustness_summary.csv
+│       ├── new_detections.csv
+│       ├── pattern_mismatches.csv
+│       └── additional_detections.txt
 ├── requirements.txt
+├── .gitignore
 └── README.md
 ```
 
-The `data/` and `results/` directories are excluded from Git.
+The `data/` and `results/` directories are excluded from Git. The `reports/` directory contains exported results from the completed experiments.
 
 ## Setup
 
-Create a virtual environment:
+The experiments were run on an Ubuntu server using Python.
+
+Create and activate a virtual environment:
 
 ```bash
-python -m venv .venv
-```
-
-Activate it on Linux:
-
-```bash
+python3 -m venv .venv
 source .venv/bin/activate
 ```
 
-Or on Windows Git Bash:
-
-```bash
-source .venv/Scripts/activate
-```
-
-Install the dependencies:
+Install the Python dependencies:
 
 ```bash
 python -m pip install -r requirements.txt
 ```
 
-## Usage
+DEDA must also be installed separately, and the `deda_parse_print` command must be available in the active environment.
 
-Place the original scans in `data/original/`, then run:
+See the [DEDA repository](https://github.com/dfd-tud/deda) for its installation instructions.
+
+## Running the Experiments
+
+The commands below assume that the TU Dresden dataset is extracted to `data/original/CombinedSet/` and that the metadata file `DataSet.csv` is present.
+
+### 1. Generate degraded images
 
 ```bash
-python src/degrade.py data/original data/degraded
+python src/degrade.py data/original/CombinedSet data/degraded/CombinedSet
 ```
 
-The generated images and `degradation_log.csv` will be saved in `data/degraded/`.
+The script generates ten modified versions of each image and saves a degradation log.
 
-Supported input formats: PNG, JPEG and TIFF.
+### 2. Evaluate the original scans
 
-## Dataset
+```bash
+python src/evaluate_deda.py data/original/CombinedSet data/degraded/CombinedSet results/deda/original_results.csv --originals-only
+```
 
-We use the [TU Dresden DFD Printer Dataset](https://dfd.inf.tu-dresden.de/dataset/), particularly the Yellow Dot Investigation Data Set.
+### 3. Evaluate all images
 
-The dataset is not included in the repository due to its size. Larger experiments will be run on a separate server.
+```bash
+python src/evaluate_deda.py data/original/CombinedSet data/degraded/CombinedSet results/deda/full_results.csv
+```
 
-## Next Steps
+### 4. Analyse the results
 
-- Test the pipeline on real printer scans.
-- Run DEDA on original and degraded images.
-- Compare detection and decoding success under different conditions.
-- Implement Fourier analysis and autocorrelation.
-- Evaluate the method on prints from different printers.
+```bash
+python src/check_baseline.py
+python src/analyze_results.py
+python src/check_additional_detections.py
+```
+
+The analysis scripts use paths under `results/deda/`. The exported CSV files in `reports/` can be copied into those locations if the evaluation is not being rerun.
+
+The additional-detections analysis also requires the TU Dresden `DataSet.csv` metadata file.
+
+## Limitations and Future Work
+
+The results describe DEDA's behaviour on the tested dataset and transformations, not its accuracy across all colour laser printers.
+
+Detection retention was measured only for scans that DEDA recognized in their original form. The reported decoding status was not independently verified against the complete printer identifiers.
+
+Possible future work includes examining unexpected detections individually, comparing different resizing methods and JPEG chroma-subsampling settings, and checking whether the same results occur across multiple scans from the same printer.
 
 ## References
 
